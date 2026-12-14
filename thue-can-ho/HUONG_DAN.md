@@ -1,47 +1,71 @@
-# Theo dõi tin cho thuê căn hộ – batdongsan.com.vn → Google Sheet → Telegram
+# Nút "Lưu tin BĐS" – batdongsan.com.vn → Google Sheet → Telegram
 
-> ⚠️ **14/12/2026 – Đã kiểm tra thật: batdongsan.com.vn chặn truy cập tự động bằng Cloudflare (HTTP 403, trang "Chờ một chút...").** Cách quét tự động từ máy chủ trong file này sẽ không chạy được. Xem phương án thay thế trong `tasks/plan.md`.
+**Cách dùng hằng ngày:** mở trang tin cho thuê của dự án trên batdongsan.com.vn như bình thường → bấm nút **Lưu tin BĐS** trên thanh dấu trang. Các tin trên trang được lưu vào Sheet (tự bỏ tin đã có), tin mới được nhắn Telegram.
 
-Công cụ tự quét tin cho thuê theo từng dự án/khu vực bạn ghi trong Sheet, ghi tin **mới** vào Sheet (không trùng), rồi nhắn Telegram bản tóm tắt. Mặc định chạy 6 tiếng/lần. Không cần máy chủ và không tốn phí.
+Vì sao làm kiểu bấm nút: ngày 14/12/2026 đã kiểm tra, batdongsan.com.vn chặn truy cập tự động từ máy chủ bằng Cloudflare (HTTP 403). Nút này chỉ đọc trang Hào đang xem trên trình duyệt của chính Hào, không vượt rào gì.
 
-## Cài đặt (khoảng 15 phút, làm 1 lần)
+**Google Sheet (Claude đã tạo sẵn):** https://docs.google.com/spreadsheets/d/1fKnB1QaUxO268E1dU-oANXGfZYp1KUJT4SochfyL-E4/edit
 
-### Bước 1 – Tạo bot Telegram
-1. Trên Telegram, mở **@BotFather**, gõ `/newbot`, đặt tên. BotFather trả về một **token** dạng `123456:ABC...`. Giữ kín token này.
-2. Mở bot vừa tạo, bấm **Start** và nhắn một chữ bất kỳ (ví dụ `hi`).
+**Link dự án đang theo dõi:**
+- Sunshine City Sài Gòn (trên web tên là Sunshine Sky City): https://batdongsan.com.vn/cho-thue-can-ho-chung-cu-sunshine-sky-city
+- Sunshine Diamond River (trên web tên là Noble Crystal Riverside): https://batdongsan.com.vn/cho-thue-can-ho-chung-cu-noble-crystal-riverside-3340
 
-### Bước 2 – Tạo Google Sheet và dán code
-1. Tạo một Google Sheet mới, đặt tên ví dụ `Hao Sky Land – Tin thue`.
-2. Vào **Tiện ích mở rộng (Extensions) → Apps Script**.
-3. Xóa code mẫu, dán toàn bộ nội dung file `Code.gs` vào, bấm **Lưu**.
-4. Bên trái chọn ⚙️ **Cài đặt dự án (Project Settings)** → kéo xuống **Thuộc tính tập lệnh (Script Properties)** → thêm:
-   - `TELEGRAM_TOKEN` = token ở Bước 1
+Nên lưu 2 link này vào thư mục dấu trang, cạnh nút "Lưu tin BĐS".
 
-### Bước 3 – Chạy lần đầu
-Trong trình soạn Apps Script, chọn hàm trong danh sách thả xuống rồi bấm **Chạy (Run)**:
-1. `setup`: Google sẽ hỏi quyền (Sheet, gọi web, chạy theo lịch). Chọn tài khoản → *Advanced* → *Go to ... (unsafe)* → *Allow*. Cảnh báo này xuất hiện vì script do bạn tự tạo, chưa qua Google duyệt.
-2. `layChatId`: tự lưu `TELEGRAM_CHAT_ID`, bot sẽ nhắn “✅ Đã kết nối…”.
+---
 
-### Bước 4 – Ghi dự án cần theo dõi
-1. Lên batdongsan.com.vn, vào mục **Cho thuê → Căn hộ chung cư**, lọc theo dự án/khu vực, giá, số phòng ngủ… như bạn muốn.
-2. Copy **link trên thanh địa chỉ** sau khi lọc.
-3. Dán vào sheet **Cau hinh**: cột A tên dự án (tên bạn tự đặt), cột B link, tick cột C để **Bật**.
-4. Quay lại Apps Script, chạy `quetTinMoi` một lần để kiểm tra. Tin sẽ hiện ở sheet **Tin thue** và bot nhắn tóm tắt.
+## Cài đặt 1 lần (~10 phút, làm trên máy tính)
 
-## Dùng hằng ngày
-- Đọc Telegram để xem nhanh. Bấm vào tiêu đề để mở tin gốc.
-- Quản lý trong sheet **Tin thue**: cột **Trạng thái** (Mới / Đã xem / Đã liên hệ / Bỏ qua), cột **Ghi chú** ghi tự do. Dùng *Dữ liệu → Tạo bộ lọc* để lọc theo dự án hoặc trạng thái.
-- Thêm/bớt dự án: sửa sheet **Cau hinh**, không cần sửa code.
-- Đổi tần suất: sửa `everyHours(6)` trong hàm `setup` rồi chạy lại `setup`.
-- Lần quét không có tin mới thì bot **không nhắn**, tránh làm phiền.
+### Bước 1 – Tạo bot Telegram (2 phút)
+1. Trên Telegram, mở **@BotFather**, gõ `/newbot`, đặt tên (ví dụ `Hao Sky Land Tin Thue`) và username (phải kết thúc bằng `bot`).
+2. BotFather trả về **token** dạng `123456789:ABC...`. Copy lại, giữ kín.
+3. Bấm vào link bot BotFather gửi → **Start** → nhắn `hi`.
 
-## Lưu ý quan trọng
-- **Có thể bị chặn:** batdongsan.com.vn có lớp chống bot. Nếu bị chặn, bot sẽ nhắn mục **⚠️ Lỗi** (ví dụ `HTTP 403 – bị chặn` hoặc `không đọc được tin nào`). Khi đó báo lại để chuyển sang cách khác (chạy trên máy bạn bằng trình duyệt thật).
-- Nếu web đổi giao diện, phần đọc tin (hàm `tachTin`) cần sửa lại. Bot cũng sẽ báo lỗi.
-- Chỉ quét với tần suất thấp (mặc định 2 trang/dự án, nghỉ 1,5 giây giữa các trang) để không gây tải cho web. Bạn nên tự đọc điều khoản sử dụng của batdongsan.com.vn. Dữ liệu chỉ dùng nội bộ để tham khảo, không đăng lại.
-- Giá và thông tin trong tin đăng là do người đăng tự ghi, **chưa được xác minh**. Cần kiểm tra lại trước khi tư vấn cho khách.
+### Bước 2 – Dán code vào Sheet (3 phút)
+1. Mở Google Sheet ở link phía trên → menu **Tiện ích mở rộng (Extensions) → Apps Script**.
+2. Xóa hết code mẫu trong `Code.gs`, dán toàn bộ nội dung file `thue-can-ho/Code.gs` vào → **Lưu** (biểu tượng đĩa mềm).
+3. Bên trái bấm ⚙️ **Cài đặt dự án (Project Settings)** → kéo xuống **Thuộc tính tập lệnh (Script Properties)** → **Thêm thuộc tính**: tên `TELEGRAM_TOKEN`, giá trị là token ở Bước 1 → **Lưu**.
 
-## Kiểm thử phần đọc tin (cho người sửa code)
-```
-node thue-can-ho/test.js
-```
+### Bước 3 – Chạy kết nối (2 phút)
+Quay lại màn hình code (biểu tượng `< >`). Ở thanh trên cùng, chọn hàm rồi bấm **Chạy (Run)**:
+1. Chọn `layChatId` → **Chạy**. Google hỏi quyền → chọn tài khoản → **Advanced (Nâng cao)** → **Go to ... (unsafe)** → **Allow**. Cảnh báo này hiện vì script do Hào tự tạo, chưa qua Google duyệt.
+   → Telegram nhận được "✅ Đã kết nối bot với Google Sheet." là đạt.
+2. (Không bắt buộc) chọn `setup` → **Chạy**. Sheet đã được tạo sẵn, hàm này chỉ đảm bảo đúng định dạng.
+
+### Bước 4 – Triển khai web app (2 phút)
+1. Góc phải trên: **Triển khai (Deploy) → Tùy chọn triển khai mới (New deployment)**.
+2. Bấm ⚙️ cạnh "Chọn loại" → **Ứng dụng web (Web app)**.
+3. **Thực thi với tư cách (Execute as):** *Tôi (Me)*. **Ai có quyền truy cập (Who has access):** *Bất kỳ ai (Anyone)*.
+4. **Triển khai (Deploy)** → copy **URL ứng dụng web** (kết thúc bằng `/exec`). Giữ kín link này: ai có link đều gửi được dữ liệu vào Sheet.
+
+### Bước 5 – Cài nút vào trình duyệt (1 phút)
+1. Dán URL `/exec` vào trình duyệt → hiện trang **"Cài nút Lưu tin BĐS"**.
+2. Bật thanh dấu trang (**Cmd + Shift + B** trên Mac) → **kéo nút xanh** thả lên thanh dấu trang.
+   Nếu kéo không được: làm theo "Cách 2" trên trang đó (tạo dấu trang mới, dán đoạn mã vào ô URL).
+
+### Bước 6 – Thử
+Mở link Sunshine Sky City ở trên → bấm **Lưu tin BĐS** → hiện thông báo "Đã lưu N tin mới…" → kiểm tra Sheet và Telegram. Bấm lần 2 → "Đã lưu 0 tin mới" (không trùng) và Telegram không nhắn.
+
+---
+
+## Quản lý
+- Cột **Trạng thái**: Mới / Đã xem / Đã liên hệ / Bỏ qua. Cột **Ghi chú** ghi tự do.
+- Bộ lọc đã bật sẵn ở dòng tiêu đề: lọc theo Dự án hoặc Trạng thái.
+- Muốn quét trang 2, 3: lật trang trên web rồi bấm nút lại.
+- Thêm dự án: không cần sửa gì. Mở trang tin cho thuê của dự án bất kỳ rồi bấm nút. Tên dự án lấy theo tiêu đề trang.
+- Nút trên điện thoại: bookmarklet khó dùng trên điện thoại, nên dùng trên máy tính.
+
+## Khi gặp lỗi
+| Hiện tượng | Cách xử lý |
+|---|---|
+| "Không thấy tin nào trên trang này" | Đang không ở trang danh sách, hoặc web đổi giao diện → gửi Claude ảnh chụp trang + lưu trang (Cmd+S) |
+| Bấm nút mở ra tab mới báo kết quả | Bình thường: trang chặn cách gửi chính nên dùng cách dự phòng |
+| "Lỗi: Thiếu TELEGRAM_TOKEN…" | Xem lại Bước 2.3 và Bước 3 |
+| Sửa code xong mà nút không đổi | Deploy → **Quản lý triển khai** → sửa (✏️) → Phiên bản: **Phiên bản mới** → Deploy. Giữ nguyên URL |
+
+## Lưu ý
+- Giá và thông tin trong tin là do người đăng tự ghi, **chưa được xác minh**. Cần kiểm tra lại trước khi tư vấn khách.
+- Dữ liệu chỉ dùng nội bộ, không đăng lại.
+
+## Kiểm thử (cho người sửa code)
+`node thue-can-ho/test.js` – kiểm tra lọc dữ liệu, lọc trùng, soạn tin Telegram, và chạy thật bookmarklet trong Chromium trên trang mô phỏng.

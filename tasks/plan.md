@@ -8,7 +8,9 @@
   - **A (khuyến nghị nếu có):** dùng chính tính năng *lưu tìm kiếm / nhận thông báo tin mới* của batdongsan gửi về Gmail → Apps Script đọc email → Sheet → Telegram. Tự động 100%. Cần Hào kiểm tra tài khoản batdongsan có tính năng này không.
   - **B:** Hào tự mở trang trên trình duyệt như bình thường, bấm 1 nút (bookmarklet) → tin đang hiển thị được gửi vào Sheet (tự lọc trùng) → Telegram. Bán tự động, mỗi dự án 1 click.
 
-## Mục tiêu
+## ✅ Đã chọn phương án B (bookmarklet) – trạng thái xem `tasks/todo.md`. Phần kiến trúc GitHub Actions bên dưới đã lỗi thời.
+
+## Mục tiêu (bản cũ)
 Cứ 6 tiếng hệ thống tự chạy, không cần máy của Hào bật: lấy tin cho thuê mới của
 Sunshine Sky City (Sunshine City Sài Gòn) và Noble Crystal Riverside (Sunshine Diamond River),
 ghi vào Google Sheet (không trùng), rồi nhắn Telegram tóm tắt.
