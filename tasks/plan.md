@@ -1,5 +1,13 @@
 # Kế hoạch: Theo dõi tin cho thuê Sunshine Q7 → Google Sheet → Telegram (chạy thật)
 
+## ⚠️ Kết quả Task 1 (14/12/2026) – đổi hướng
+- Đã thử bằng trình duyệt Chromium thật từ máy chủ đám mây: cả 2 link đều trả về **HTTP 403 kèm thử thách Cloudflare** ("Chờ một chút...").
+- Lách thử thách chống bot là vượt rào bảo vệ của batdongsan. Claude **không làm** việc này, kể cả khi đã được Hào cho phép, vì quyền đó là của batdongsan chứ không phải của Hào.
+- Hệ quả: Apps Script tự quét (bản trước) và GitHub Actions tự quét đều **không dùng được**. Kiến trúc bên dưới đã lỗi thời.
+- Phương án hợp lệ thay thế:
+  - **A (khuyến nghị nếu có):** dùng chính tính năng *lưu tìm kiếm / nhận thông báo tin mới* của batdongsan gửi về Gmail → Apps Script đọc email → Sheet → Telegram. Tự động 100%. Cần Hào kiểm tra tài khoản batdongsan có tính năng này không.
+  - **B:** Hào tự mở trang trên trình duyệt như bình thường, bấm 1 nút (bookmarklet) → tin đang hiển thị được gửi vào Sheet (tự lọc trùng) → Telegram. Bán tự động, mỗi dự án 1 click.
+
 ## Mục tiêu
 Cứ 6 tiếng hệ thống tự chạy, không cần máy của Hào bật: lấy tin cho thuê mới của
 Sunshine Sky City (Sunshine City Sài Gòn) và Noble Crystal Riverside (Sunshine Diamond River),

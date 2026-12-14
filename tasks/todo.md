@@ -1,7 +1,7 @@
 # Việc cần làm – Theo dõi tin cho thuê
 
 ## Giai đoạn 0 – Kiểm tra sớm phần rủi ro nhất
-- [ ] **Task 1: Lấy HTML thật và sửa bộ đọc tin** (S)
+- [x] **Task 1: Lấy HTML thật và sửa bộ đọc tin** (S) → ❌ BỊ CHẶN: Cloudflare 403. Dừng các Task 2–7, chờ Hào chọn phương án A/B (xem plan.md)
   - Mở mạng tới batdongsan.com.vn (Hào duyệt), dùng Playwright tải 2 link dự án.
   - Đạt khi: lưu được mẫu HTML thật vào `thue-can-ho/fixtures/`; `tachTin` đọc ra ≥ 5 tin, có đủ giá/diện tích/link; test chạy trên mẫu thật.
   - Kiểm tra: `node thue-can-ho/test.js`

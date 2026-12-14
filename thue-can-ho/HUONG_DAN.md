@@ -1,5 +1,7 @@
 # Theo dõi tin cho thuê căn hộ – batdongsan.com.vn → Google Sheet → Telegram
 
+> ⚠️ **14/12/2026 – Đã kiểm tra thật: batdongsan.com.vn chặn truy cập tự động bằng Cloudflare (HTTP 403, trang "Chờ một chút...").** Cách quét tự động từ máy chủ trong file này sẽ không chạy được. Xem phương án thay thế trong `tasks/plan.md`.
+
 Công cụ tự quét tin cho thuê theo từng dự án/khu vực bạn ghi trong Sheet, ghi tin **mới** vào Sheet (không trùng), rồi nhắn Telegram bản tóm tắt. Mặc định chạy 6 tiếng/lần. Không cần máy chủ và không tốn phí.
 
 ## Cài đặt (khoảng 15 phút, làm 1 lần)
