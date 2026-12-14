@@ -20,8 +20,11 @@ function setup() {
   var ch = ss.getSheetByName(SHEET_CAU_HINH) || ss.insertSheet(SHEET_CAU_HINH);
   if (ch.getLastRow() === 0) {
     ch.appendRow(['Dự án', 'Link tìm kiếm batdongsan.com.vn', 'Bật']);
-    ch.appendRow(['Ví dụ – Vinhomes Grand Park',
-      'https://batdongsan.com.vn/cho-thue-can-ho-chung-cu-vinhomes-grand-park', false]);
+    // batdongsan đang đặt tên mới: Sunshine City Sài Gòn = Sunshine Sky City; Diamond River = Noble Crystal Riverside
+    ch.appendRow(['Sunshine City Sài Gòn (Q7)',
+      'https://batdongsan.com.vn/cho-thue-can-ho-chung-cu-sunshine-sky-city', true]);
+    ch.appendRow(['Sunshine Diamond River (Q7)',
+      'https://batdongsan.com.vn/cho-thue-can-ho-chung-cu-noble-crystal-riverside-3340', true]);
     ch.getRange('C2:C200').insertCheckboxes();
     ch.setFrozenRows(1);
   }
