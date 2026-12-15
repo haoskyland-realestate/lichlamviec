@@ -1,6 +1,12 @@
 # Nút "Lưu tin BĐS" – batdongsan.com.vn → Google Sheet → Telegram
 
-**Cách dùng hằng ngày:** mở trang tin cho thuê của dự án trên batdongsan.com.vn như bình thường → bấm nút **Lưu tin BĐS** trên thanh dấu trang. Các tin trên trang được lưu vào Sheet (tự bỏ tin đã có), tin mới được nhắn Telegram.
+**Một nút, hai cách dùng:**
+| Hào đang ở trang | Bấm **Lưu tin BĐS** thì |
+|---|---|
+| **Danh sách tin** của dự án | Các tin trên trang vào Sheet (tự bỏ tin đã có), tin mới nhắn Telegram |
+| **Chi tiết 1 tin** (link kết thúc bằng `-pr` + số) | ① Copy nội dung tin (tiêu đề, giá, thông số, mô tả, link) vào bộ nhớ tạm, dán được ngay (Cmd+V) ② Lưu **ảnh gốc + file `noi-dung.txt`** vào Google Drive, thư mục `Hào Sky Land – Ảnh tin thuê / <mã tin> – <tiêu đề>` ③ Ghi link thư mục vào cột **Thư mục ảnh** trong Sheet ④ Telegram nhắn link thư mục |
+
+Mẹo: nên kéo hết bộ ảnh trên trang chi tiết (bấm xem qua các ảnh) trước khi bấm nút, để ảnh tải chậm cũng được lấy.
 
 Vì sao làm kiểu bấm nút: ngày 14/12/2026 đã kiểm tra, batdongsan.com.vn chặn truy cập tự động từ máy chủ bằng Cloudflare (HTTP 403). Nút này chỉ đọc trang Hào đang xem trên trình duyệt của chính Hào, không vượt rào gì.
 
@@ -28,7 +34,7 @@ Nên lưu 2 link này vào thư mục dấu trang, cạnh nút "Lưu tin BĐS".
 
 ### Bước 3 – Chạy kết nối (2 phút)
 Quay lại màn hình code (biểu tượng `< >`). Ở thanh trên cùng, chọn hàm rồi bấm **Chạy (Run)**:
-1. Chọn `layChatId` → **Chạy**. Google hỏi quyền → chọn tài khoản → **Advanced (Nâng cao)** → **Go to ... (unsafe)** → **Allow**. Cảnh báo này hiện vì script do Hào tự tạo, chưa qua Google duyệt.
+1. Chọn `layChatId` → **Chạy**. Google hỏi quyền (Sheet, Drive để lưu ảnh, gọi web) → chọn tài khoản → **Advanced (Nâng cao)** → **Go to ... (unsafe)** → **Allow**. Cảnh báo này hiện vì script do Hào tự tạo, chưa qua Google duyệt.
    → Telegram nhận được "✅ Đã kết nối bot với Google Sheet." là đạt.
 2. (Không bắt buộc) chọn `setup` → **Chạy**. Sheet đã được tạo sẵn, hàm này chỉ đảm bảo đúng định dạng.
 
@@ -61,11 +67,14 @@ Mở link Sunshine Sky City ở trên → bấm **Lưu tin BĐS** → hiện th�
 | "Không thấy tin nào trên trang này" | Đang không ở trang danh sách, hoặc web đổi giao diện → gửi Claude ảnh chụp trang + lưu trang (Cmd+S) |
 | Bấm nút mở ra tab mới báo kết quả | Bình thường: trang chặn cách gửi chính nên dùng cách dự phòng |
 | "Lỗi: Thiếu TELEGRAM_TOKEN…" | Xem lại Bước 2.3 và Bước 3 |
+| "Đã lưu 0/N ảnh" hoặc "Có ảnh tải lỗi" | Máy chủ ảnh của batdongsan chặn Google tải → báo Claude. Tạm thời: mở ảnh, bấm chuột phải → Lưu ảnh |
+| Lỗi "không có quyền DriveApp" sau khi cập nhật code | Chạy hàm `setup` một lần trong Apps Script để cấp lại quyền, rồi Deploy phiên bản mới (dòng dưới) |
 | Sửa code xong mà nút không đổi | Deploy → **Quản lý triển khai** → sửa (✏️) → Phiên bản: **Phiên bản mới** → Deploy. Giữ nguyên URL |
 
 ## Lưu ý
 - Giá và thông tin trong tin là do người đăng tự ghi, **chưa được xác minh**. Cần kiểm tra lại trước khi tư vấn khách.
-- Dữ liệu chỉ dùng nội bộ, không đăng lại.
+- Dữ liệu chỉ dùng nội bộ. **Ảnh và mô tả thuộc quyền người đăng tin**: dùng để tham khảo hoặc gửi khách kèm nguồn thì ổn. Không đăng lại thành tin của mình khi chưa được chủ tin/môi giới đồng ý.
+- Sau khi cập nhật `Code.gs` lên bản mới: dán lại code → chạy `setup` (cấp quyền Drive) → Deploy → Quản lý triển khai → ✏️ → Phiên bản mới. **Không cần cài lại nút** nếu giữ nguyên triển khai cũ; nếu tạo triển khai mới thì mở link `/exec` mới và kéo nút lại.
 
 ## Kiểm thử (cho người sửa code)
 `node thue-can-ho/test.js` – kiểm tra lọc dữ liệu, lọc trùng, soạn tin Telegram, và chạy thật bookmarklet trong Chromium trên trang mô phỏng.

@@ -2,13 +2,14 @@
  * Hào Sky Land – Lưu tin cho thuê từ batdongsan.com.vn bằng bookmarklet → Google Sheet → Telegram.
  * Hào mở trang kết quả trên trình duyệt như bình thường, bấm bookmarklet: tin trên trang được gửi về đây,
  * lọc trùng theo Mã tin, ghi vào sheet "Tin thue", tin mới được nhắn Telegram.
+ * Bấm nút ở trang chi tiết 1 tin: copy nội dung vào bộ nhớ tạm, lưu ảnh + nội dung vào Google Drive.
  * Script Properties: TELEGRAM_TOKEN (bắt buộc), TELEGRAM_CHAT_ID (hàm layChatId tự điền).
  * shortcut: ai có link web app đều gửi được dữ liệu vào Sheet; giữ kín link, nếu lộ thì Deploy bản mới.
  */
 
 var SHEET_TIN = 'Tin thue';
 var COT_TIN = ['Ngày thấy', 'Dự án', 'Mã tin', 'Tiêu đề', 'Giá', 'Diện tích', 'Phòng ngủ',
-  'Vị trí', 'Ngày đăng', 'Link', 'Trạng thái', 'Ghi chú'];
+  'Vị trí', 'Ngày đăng', 'Link', 'Trạng thái', 'Ghi chú', 'Thư mục ảnh'];
 var TRANG_THAI = ['Mới', 'Đã xem', 'Đã liên hệ', 'Bỏ qua'];
 var TIN_TOI_DA_TELEGRAM = 15;
 
@@ -32,7 +33,7 @@ function doGet() {
     '<p><a href="' + esc(js) + '" style="background:#0a7;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Lưu tin BĐS</a></p>' +
     '<p><b>Cách 2 (nếu kéo không được):</b> tạo dấu trang mới, tên “Lưu tin BĐS”, ô URL dán toàn bộ đoạn dưới:</p>' +
     '<textarea style="width:100%;height:140px" onclick="this.select()">' + esc(js) + '</textarea>' +
-    '<p>Dùng: mở trang tin cho thuê của dự án trên batdongsan.com.vn → bấm “Lưu tin BĐS”.</p></div>';
+    '<p>Trang danh sách tin → lưu các tin vào Sheet. Trang chi tiết 1 tin → copy nội dung + lưu ảnh vào Drive.</p></div>';
   return HtmlService.createHtmlOutput(html).setTitle('Cài nút Lưu tin BĐS');
 }
 
@@ -41,14 +42,16 @@ function doPost(e) {
   var tuForm = e.parameter && e.parameter.data;
   var kq;
   try {
-    kq = nhanTin(JSON.parse(tuForm || e.postData.contents));
+    var d = JSON.parse(tuForm || e.postData.contents);
+    kq = d && d.loai === 'chiTiet' ? luuChiTiet(d) : nhanTin(d);
   } catch (err) {
     kq = { loi: String(err.message || err) };
   }
   if (tuForm) {
     return HtmlService.createHtmlOutput('<h3 style="font-family:sans-serif">' +
-      esc(kq.loi ? 'Lỗi: ' + kq.loi : 'Đã lưu ' + kq.moi + ' tin mới (trên trang có ' + kq.tong + ' tin).') +
-      '</h3><p style="font-family:sans-serif">Có thể đóng tab này.</p>');
+      esc(kq.loi ? 'Lỗi: ' + kq.loi : kq.thongBao) +
+      (kq.thuMuc ? '</h3><p style="font-family:sans-serif"><a href="' + esc(kq.thuMuc) + '">Mở thư mục ảnh</a>' : '') +
+      '</p><p style="font-family:sans-serif">Có thể đóng tab này.</p>');
   }
   return ContentService.createTextOutput(JSON.stringify(kq)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -67,20 +70,90 @@ function nhanTin(data) {
     if (moi.length) {
       var bayGio = new Date();
       sh.getRange(sh.getLastRow() + 1, 1, moi.length, COT_TIN.length).setValues(moi.map(function (t) {
-        return [bayGio, tinVao.duAn, t.id, t.tieuDe, t.gia, t.dienTich, t.phongNgu, t.viTri, t.ngayDang, t.link, 'Mới', ''];
+        return [bayGio, tinVao.duAn, t.id, t.tieuDe, t.gia, t.dienTich, t.phongNgu, t.viTri, t.ngayDang, t.link, 'Mới', '', ''];
       }));
     }
   } finally {
     lock.releaseLock();
   }
   if (moi.length) guiTelegram(soanTinNhan(tinVao.duAn, moi, SpreadsheetApp.getActive().getUrl()));
-  return { tong: tinVao.tin.length, moi: moi.length };
+  return { tong: tinVao.tin.length, moi: moi.length,
+    thongBao: 'Đã lưu ' + moi.length + ' tin mới / ' + tinVao.tin.length + ' tin trên trang.' };
 }
+
+/** Trang chi tiết: tải ảnh + lưu nội dung vào Drive (mỗi tin 1 thư mục), ghi link thư mục vào Sheet. */
+function luuChiTiet(data) {
+  var t = chuanHoaChiTiet(data);
+  var goc = thuMucGoc_();
+  var ten = t.id + ' – ' + t.tieuDe.slice(0, 60).replace(/[\/]/g, '-');
+  var cu = goc.getFoldersByName(ten);
+  if (cu.hasNext()) {
+    var url0 = cu.next().getUrl();
+    return { thuMuc: url0, thongBao: 'Đã copy nội dung. Tin này đã lưu vào Drive từ trước.' };
+  }
+  var thuMuc = goc.createFolder(ten);
+  var ok = 0;
+  if (t.anh.length) {
+    UrlFetchApp.fetchAll(t.anh.map(function (u) {
+      return { url: u, muteHttpExceptions: true, headers: { Referer: 'https://batdongsan.com.vn/' } };
+    })).forEach(function (r, i) {
+      var blob = r.getBlob(), loai = String(blob.getContentType() || '');
+      if (r.getResponseCode() !== 200 || loai.indexOf('image/') !== 0) return;
+      thuMuc.createFile(blob.setName('anh-' + ('0' + (i + 1)).slice(-2) + '.' + (loai.split('/')[1] || 'jpg')));
+      ok++;
+    });
+  }
+  thuMuc.createFile('noi-dung.txt', t.noiDung, MimeType.PLAIN_TEXT);
+  ghiThuMucVaoSheet_(t, thuMuc.getUrl());
+  guiTelegram('📥 <b>' + esc(t.tieuDe.slice(0, 90)) + '</b>\n' + esc([t.gia, t.dienTich].filter(String).join(' · ')) +
+    '\nĐã lưu ' + ok + '/' + t.anh.length + ' ảnh + nội dung.\n<a href="' + esc(thuMuc.getUrl()) + '">Mở thư mục Drive</a> · <a href="' + esc(t.link) + '">Tin gốc</a>');
+  return { anh: ok, tongAnh: t.anh.length, thuMuc: thuMuc.getUrl(),
+    thongBao: 'Đã copy nội dung. Đã lưu ' + ok + '/' + t.anh.length + ' ảnh + nội dung vào Drive.' +
+      (ok < t.anh.length ? ' Có ảnh tải lỗi – báo Claude.' : '') };
+}
+
+function thuMucGoc_() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('THU_MUC_ANH');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { /* bị xóa → tạo lại */ } }
+  var f = DriveApp.createFolder('Hào Sky Land – Ảnh tin thuê');
+  props.setProperty('THU_MUC_ANH', f.getId());
+  return f;
+}
+
+function ghiThuMucVaoSheet_(t, url) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = SpreadsheetApp.getActive().getSheetByName(SHEET_TIN);
+    var ids = sh.getLastRow() > 1 ? sh.getRange(2, 3, sh.getLastRow() - 1, 1).getValues() : [];
+    for (var i = 0; i < ids.length; i++) {
+      if (String(ids[i][0]) === t.id) { sh.getRange(i + 2, 13).setValue(url); return; }
+    }
+    sh.appendRow([new Date(), t.duAn, t.id, t.tieuDe, t.gia, t.dienTich, '', '', '', t.link, 'Mới', '', url]);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Kiểm tra dữ liệu trang chi tiết: chỉ tải ảnh từ máy chủ của batdongsan, không tải link lạ. */
+function chuanHoaChiTiet(d) {
+  if (!d || !/^\d{4,12}$/.test(String(d.id))) throw new Error('Thiếu mã tin');
+  var link = cat_(d.link, 500);
+  return {
+    id: String(d.id), tieuDe: cat_(d.tieuDe) || 'Tin ' + d.id, gia: cat_(d.gia, 60), dienTich: cat_(d.dienTich, 60),
+    duAn: cat_(d.duAn, 150) || 'Không rõ dự án', noiDung: cat_(d.noiDung, 30000),
+    link: /^https:\/\/batdongsan\.com\.vn\//.test(link) ? link : '',
+    anh: (Array.isArray(d.anh) ? d.anh : []).map(String)
+      .filter(function (u) { return /^https:\/\/([a-z0-9-]+\.)*batdongsan\.com\.vn\/[^\s]*$/i.test(u); }).slice(0, 40)
+  };
+}
+
+function cat_(v, n) { return String(v == null ? '' : v).slice(0, n || 300); }
 
 /** Kiểm tra dữ liệu từ trình duyệt (ranh giới tin cậy): chỉ nhận mã tin là số, cắt độ dài chuỗi. */
 function chuanHoa(data) {
   if (!data || !Array.isArray(data.tin)) throw new Error('Dữ liệu không hợp lệ');
-  var s = function (v, n) { return String(v == null ? '' : v).slice(0, n || 300); };
+  var s = cat_;
   return {
     duAn: s(data.duAn, 150) || 'Không rõ dự án',
     tin: data.tin.slice(0, 200).filter(function (t) { return t && /^\d{4,12}$/.test(String(t.id)); }).map(function (t) {
@@ -106,6 +179,44 @@ function locTinMoi(tin, daCo) {
 
 /** Chạy trong trình duyệt của Hào trên trang batdongsan (được nhúng vào bookmarklet, không chạy ở máy chủ). */
 function thuThapTin_(url) {
+  var gui = function (body, daCopy) {
+    fetch(url, { method: 'POST', body: body }).then(function (r) { return r.json(); }).then(function (d) {
+      alert(d.loi ? 'Lỗi: ' + d.loi : d.thongBao + (daCopy === false ? ' (Không copy được, hãy copy tay.)' : ''));
+    }).catch(function () {
+      // trang chặn fetch (CSP/CORS) → gửi bằng form sang tab mới
+      var f = document.createElement('form'), i = document.createElement('input');
+      f.method = 'POST'; f.action = url; f.target = '_blank';
+      i.type = 'hidden'; i.name = 'data'; i.value = body;
+      f.appendChild(i); document.body.appendChild(f); f.submit(); f.remove();
+    });
+  };
+  var ct = location.pathname.match(/-pr(\d{4,12})\/?$/);
+  if (ct) {
+    var chu = function (sel) { var e = document.querySelector(sel); return e ? e.innerText.trim() : ''; };
+    var tieuDe = chu('h1') || document.title;
+    // mỗi mục thông số = các phần tử con (tên, giá trị, ghi chú); đọc theo phần tử để không phụ thuộc CSS
+    var muc = [].map.call(document.querySelectorAll('[class*="short-info-item"], [class*="specs-content-item"]'), function (e) {
+      var con = [].map.call(e.children.length ? e.children : [e], function (c) { return c.textContent.replace(/\s+/g, ' ').trim(); });
+      return con.filter(String);
+    }).filter(function (x) { return x.length; });
+    var dong = muc.map(function (x) { return x.join(': '); });
+    var tim = function (re) { var x = muc.filter(function (m) { return re.test(m[0]); })[0]; return x && x[1] ? x[1] : ''; };
+    var anh = [], daCo = {};
+    [].forEach.call(document.querySelectorAll('img'), function (img) {
+      var u = img.getAttribute('data-src') || img.currentSrc || img.src || '';
+      // bỏ ảnh của tin gợi ý (.js__card), avatar, logo
+      if (img.closest('.js__card') || !/^https:\/\/file\d*\.batdongsan\.com\.vn\//.test(u) || /avatar|logo|icon/i.test(u)) return;
+      var k = u.split('?')[0].split('/').pop();
+      if (!daCo[k]) { daCo[k] = 1; anh.push(u); }
+    });
+    var link = location.origin + location.pathname;
+    var noiDung = [tieuDe, '', dong.join('\n'), '', 'Mô tả:', chu('[class*="detail-content"]') || chu('[class*="description"]'), '', 'Link: ' + link].join('\n');
+    var bc = document.querySelectorAll('[class*="breadcrumb"] a');
+    var body = JSON.stringify({ loai: 'chiTiet', id: ct[1], link: link, tieuDe: tieuDe, gia: tim(/^(Mức giá|Giá)/i),
+      dienTich: tim(/^Diện tích/i), duAn: bc.length ? bc[bc.length - 1].innerText.trim() : '', noiDung: noiDung, anh: anh });
+    navigator.clipboard.writeText(noiDung).then(function () { gui(body, true); }, function () { gui(body, false); });
+    return;
+  }
   var the = document.querySelectorAll('.js__card');
   var links = the.length
     ? [].map.call(the, function (c) { return c.querySelector('a[href*="-pr"]'); })
@@ -131,15 +242,7 @@ function thuThapTin_(url) {
   if (!tin.length) { alert('Không thấy tin nào trên trang này. Hãy mở trang danh sách tin cho thuê của dự án.'); return; }
   var h1 = document.querySelector('h1');
   var body = JSON.stringify({ duAn: (h1 ? h1.textContent : document.title).replace(/\s+/g, ' ').trim(), trang: location.href, tin: tin });
-  fetch(url, { method: 'POST', body: body }).then(function (r) { return r.json(); }).then(function (d) {
-    alert(d.loi ? 'Lỗi: ' + d.loi : 'Đã lưu ' + d.moi + ' tin mới / ' + d.tong + ' tin trên trang.');
-  }).catch(function () {
-    // trang chặn fetch (CSP/CORS) → gửi bằng form sang tab mới
-    var f = document.createElement('form'), i = document.createElement('input');
-    f.method = 'POST'; f.action = url; f.target = '_blank';
-    i.type = 'hidden'; i.name = 'data'; i.value = body;
-    f.appendChild(i); document.body.appendChild(f); f.submit(); f.remove();
-  });
+  gui(body);
 }
 
 function soanTinNhan(duAn, tin, sheetUrl) {
